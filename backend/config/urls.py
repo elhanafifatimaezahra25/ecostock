@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from rest_framework_simplejwt.views import TokenRefreshView
 from users.views import EcoTokenView, me
 
@@ -8,4 +8,5 @@ urlpatterns = [
     path("api/auth/login/", EcoTokenView.as_view()),
     path("api/auth/refresh/", TokenRefreshView.as_view()),
     path("api/auth/me/", me),
+    path("api/", include("referentiel.urls")),
 ]
