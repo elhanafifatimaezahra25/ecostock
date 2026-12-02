@@ -1,0 +1,106 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+class Utilisateur {
+  username : String
+  email : String
+  role : Role
+}
+
+enum Role {
+  ADMIN
+  GESTIONNAIRE
+  RESPONSABLE
+}
+
+class Entrepot {
+  code : String
+  nom : String
+  adresse : String
+  ville : String
+  actif : Boolean
+}
+
+class Fournisseur {
+  nom : String
+  email : String
+  telephone : String
+  delai_livraison_jours : int
+  actif : Boolean
+}
+
+class Categorie {
+  nom : String
+}
+
+class Produit {
+  reference : String
+  nom : String
+  prix_unitaire : Decimal
+  seuil_minimum : int
+  code_barres : String
+}
+
+class Stock {
+  quantite : int
+}
+
+class MouvementStock {
+  type : TypeMouvement
+  quantite : int
+  date : DateTime
+}
+
+enum TypeMouvement {
+  ENTREE
+  SORTIE
+  TRANSFERT
+}
+
+class Alerte {
+  date : DateTime
+  traitee : Boolean
+}
+
+class BonCommande {
+  numero : String
+  date : Date
+  statut : StatutCommande
+}
+
+enum StatutCommande {
+  BROUILLON
+  ENVOYEE
+  RECUE
+}
+
+class LigneCommande {
+  quantite : int
+  prix_unitaire : Decimal
+}
+
+class Reception {
+  date : DateTime
+  bon_livraison_pdf : File
+}
+
+Utilisateur --> Role
+Categorie "1" -- "*" Produit
+Fournisseur "1" -- "*" Produit : fournit >
+Produit "1" -- "*" Stock
+Entrepot "1" -- "*" Stock
+MouvementStock "*" --> "1" Produit
+MouvementStock "*" --> "1" Entrepot : source
+MouvementStock "*" --> "0..1" Entrepot : destination
+MouvementStock "*" --> "1" Utilisateur : effectué par
+MouvementStock --> TypeMouvement
+Alerte "*" --> "1" Produit
+Alerte "*" --> "1" Entrepot
+Alerte "0..1" --> "0..1" BonCommande : déclenche
+BonCommande "*" --> "1" Fournisseur
+BonCommande "1" *-- "1..*" LigneCommande
+LigneCommande "*" --> "1" Produit
+BonCommande --> StatutCommande
+BonCommande "1" -- "0..1" Reception
+Reception "*" --> "1" Entrepot
+@enduml
