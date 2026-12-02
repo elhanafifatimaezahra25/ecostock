@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ecostock
+      POSTGRES_USER: ecostock
+      POSTGRES_PASSWORD: ecostock
+  redis:
+    image: redis:7
+  backend:
+    build: ./backend
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes: ["./backend:/app"]
+    ports: ["8000:8000"]
+    depends_on: [db, redis]
