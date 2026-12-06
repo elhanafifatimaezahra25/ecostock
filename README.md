@@ -50,6 +50,8 @@ Puis dans l'admin Django, mettre le rôle de l'utilisateur sur **Administrateur*
 | GET | `/api/auth/me/` | Utilisateur connecté |
 | CRUD | `/api/entrepots/` | Entrepôts (écriture : Administrateur) |
 | CRUD | `/api/fournisseurs/` | Fournisseurs (écriture : Administrateur) |
+| CRUD | `/api/categories/` | Catégories de produits (écriture : Administrateur, Gestionnaire) |
+| CRUD | `/api/produits/` | Produits : référence, catégorie, fournisseur, prix, seuil minimum (écriture : Administrateur, Gestionnaire) |
 
 ## Conventions
 - Commits : `ECO-12: description` (clé du ticket Jira)
