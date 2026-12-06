@@ -4,12 +4,14 @@ import { createRouter, createWebHistory } from "vue-router";
 import LoginView from "./views/LoginView.vue";
 import HomeView from "./views/HomeView.vue";
 import { getUser } from "./api";
+import ProduitsView from "./views/ProduitsView.vue";
 
 const routes = [
   { path: "/login", component: LoginView, meta: { public: true } },
   { path: "/", component: HomeView },
   { path: "/entrepots", component: EntrepotsView },
   { path: "/fournisseurs", component: FournisseursView },
+  { path: "/produits", component: ProduitsView },
 ];
 
 const router = createRouter({ history: createWebHistory(), routes });
