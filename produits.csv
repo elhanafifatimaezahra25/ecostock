@@ -1,0 +1,22 @@
+reference,nom,categorie,prix_unitaire,seuil_minimum
+P-101,Stylo bleu,Papeterie,2.50,20
+P-102,Stylo noir,Papeterie,2.50,20
+P-103,Cahier A4 96 pages,Papeterie,4.90,15
+P-104,Classeur A4,Papeterie,abc,10
+P-105,Agrafeuse,Papeterie,35.00,5
+P-106,Ramette papier A4,Papeterie,42.00,30
+P-107,Souris USB,Informatique,89.90,10
+P-108,Clavier AZERTY,Informatique,149.00,8
+P-109,Cable HDMI 2m,Informatique,39.50,12
+P-110,Cle USB 64 Go,Informatique,59.00,15
+P-105,Agrafeuse bis,Papeterie,36.00,5
+P-111,Webcam HD,Informatique,320.00,4
+P-112,Savon liquide 5L,Entretien,48.00,6
+P-113,Detergent sol 5L,Entretien,55.50,6
+P-114,Sacs poubelle 100L,Entretien,28.00,25
+P-115,Gants jetables,,19.90,10
+P-116,Essuie-tout,Entretien,12.00,40
+P-117,Desinfectant mains,Entretien,22.00,20
+P-118,Marqueur tableau,Papeterie,6.50,25
+P-119,Post-it 76x76,Papeterie,9.90,30
+P-120,Cartouche encre noire,Informatique,175.00,6
