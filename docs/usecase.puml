@@ -1,0 +1,82 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor #F5F9FF
+  BorderColor #3A6EA5
+}
+skinparam linetype ortho
+skinparam nodesep 20
+skinparam ranksep 50
+
+actor "ADMIN" as A
+actor "GESTIONNAIRE" as G
+actor "RESPONSABLE" as R
+actor "Fournisseur" as F
+actor "Celery" as C
+
+rectangle "EcoStock" {
+  usecase "Gerer utilisateurs\net roles" as UC_USR
+  usecase "Gerer entrepots" as UC_ENT
+  usecase "Gerer fournisseurs" as UC_FOU
+
+  usecase "Gerer produits" as UC_PROD
+  usecase "Importer CSV" as UC_CSV
+
+  usecase "Enregistrer\nmouvement de stock" as UC_MVT
+  usecase "Mettre a jour\nle niveau de stock" as UC_NIV
+  usecase "Transferer entre\nentrepots" as UC_TRF
+  usecase "Faire un inventaire" as UC_INV
+  usecase "Consulter les stocks" as UC_STK
+  usecase "Alerte seuil minimum" as UC_ALT
+
+  usecase "Creer bon de commande" as UC_CMD
+  usecase "Valider bon de commande" as UC_VAL
+  usecase "Envoyer au fournisseur" as UC_ENV
+  usecase "Receptionner" as UC_REC
+
+  usecase "Consulter reporting" as UC_REP
+  usecase "Exporter en Excel" as UC_XLS
+  usecase "Consulter previsions" as UC_PRE
+}
+
+' ADMIN
+A --> UC_USR
+A --> UC_ENT
+A --> UC_FOU
+A --> UC_VAL
+
+' GESTIONNAIRE
+G --> UC_PROD
+G --> UC_MVT
+G --> UC_TRF
+G --> UC_INV
+G --> UC_CMD
+G --> UC_REC
+
+' RESPONSABLE
+R --> UC_STK
+R --> UC_VAL
+R --> UC_REP
+R --> UC_PRE
+
+' Externes
+UC_ENV --> F
+C --> UC_ALT
+C --> UC_PRE
+
+' Include / extend
+UC_MVT ..> UC_NIV : <<include>>
+UC_TRF ..> UC_MVT : <<include>>
+UC_INV ..> UC_MVT : <<include>>
+UC_REC ..> UC_MVT : <<include>>
+UC_VAL ..> UC_ENV : <<include>>
+UC_CSV ..> UC_PROD : <<extend>>
+UC_ALT ..> UC_MVT : <<extend>>
+UC_XLS ..> UC_REP : <<extend>>
+
+note as N1
+  Tous les cas d'utilisation
+  necessitent une authentification JWT.
+end note
+@enduml
