@@ -1,5 +1,11 @@
-# Vue 3 + Vite
+# EcoStock — Frontend
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+Application Vue 3 (Vite, Vue Router, Axios).
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
+Le projet se lance depuis la racine avec `docker compose up --build`
+(voir le README principal). Le frontend est accessible sur http://localhost:5173.
+
+## Structure
+- `src/views/` : pages (connexion, accueil, entrepôts, fournisseurs, produits)
+- `src/router.js` : routes et protection des pages
+- `src/api.js` : client Axios (ajoute le token JWT)
