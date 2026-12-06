@@ -62,3 +62,20 @@ Puis dans l'admin Django, mettre le rôle de l'utilisateur sur **Administrateur*
 - Diagramme de classes : `docs/diagramme_classes.png`
 ## Pages (frontend)
 - `/produits` : liste, création, modification et suppression des produits, création de catégories
+### Import CSV des produits
+
+`POST /api/produits/import-csv/` (rôles ADMIN et GESTIONNAIRE)
+
+Envoi d'un fichier CSV en `multipart/form-data` (champ `file`, 1 Mo max).
+
+Colonnes : `reference, nom, categorie, prix_unitaire, seuil_minimum`
+(séparateur `,` ou `;`, encodage UTF-8, `seuil_minimum` optionnel).
+
+- Import ligne par ligne : les lignes valides sont créées, les invalides sont signalées.
+- Une catégorie inconnue est créée automatiquement.
+- Une référence déjà existante (en base ou dans le fichier) est refusée.
+
+Réponse : `{"crees": 18, "erreurs": [{"ligne": 5, "motif": "prix_unitaire invalide : ..."}]}`
+
+Un fichier d'exemple est fourni : `produits.csv` (18 produits valides, 3 lignes en erreur volontaires).
+Interface : bouton « Importer un CSV » sur la page `/produits`.
