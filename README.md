@@ -60,3 +60,5 @@ Puis dans l'admin Django, mettre le rôle de l'utilisateur sur **Administrateur*
 
 ## Documentation
 - Diagramme de classes : `docs/diagramme_classes.png`
+## Pages (frontend)
+- `/produits` : liste, création, modification et suppression des produits, création de catégories
