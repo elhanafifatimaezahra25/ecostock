@@ -7,6 +7,9 @@ const categories = ref([]);
 const erreur = ref("");
 const edition = ref(null); // id du produit en cours de modification
 const nouvelleCategorie = ref("");
+const fichierInput = ref(null);
+const resume = ref(null); // résultat de l'import : { crees, erreurs }
+const importEnCours = ref(false);
 
 const vide = () => ({ reference: "", nom: "", categorie: "", prix_unitaire: "", seuil_minimum: 0 });
 const form = ref(vide());
@@ -81,6 +84,26 @@ async function ajouterCategorie() {
   }
 }
 
+async function importerCsv(event) {
+  const fichier = event.target.files[0];
+  if (!fichier) return;
+  erreur.value = "";
+  resume.value = null;
+  importEnCours.value = true;
+  const data = new FormData();
+  data.append("file", fichier);
+  try {
+    const res = await api.post("/produits/import-csv/", data);
+    resume.value = res.data;
+    await charger();
+  } catch (e) {
+    erreur.value = e.response?.data?.detail ?? messageErreur(e);
+  } finally {
+    importEnCours.value = false;
+    event.target.value = ""; // permet de réimporter le même fichier
+  }
+}
+
 onMounted(charger);
 </script>
 
@@ -110,6 +133,27 @@ onMounted(charger);
         <input v-model="nouvelleCategorie" placeholder="Nouvelle catégorie" />
         <button type="submit">Créer la catégorie</button>
       </form>
+            <div class="import">
+        <input ref="fichierInput" type="file" accept=".csv" hidden @change="importerCsv" />
+        <button type="button" :disabled="importEnCours" @click="fichierInput.click()">
+          {{ importEnCours ? "Import en cours..." : "Importer un CSV" }}
+        </button>
+        <small>Colonnes : reference, nom, categorie, prix_unitaire, seuil_minimum</small>
+      </div>
+
+      <div v-if="resume" class="resume">
+        <button type="button" @click="resume = null">Fermer</button>
+        <p><strong>{{ resume.crees }}</strong> produit(s) créé(s), <strong>{{ resume.erreurs.length }}</strong> ligne(s) en erreur.</p>
+        <table v-if="resume.erreurs.length">
+          <thead><tr><th>Ligne</th><th>Motif</th></tr></thead>
+          <tbody>
+            <tr v-for="er in resume.erreurs" :key="er.ligne">
+              <td>{{ er.ligne }}</td>
+              <td>{{ er.motif }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <table>
@@ -148,4 +192,6 @@ table { width: 100%; border-collapse: collapse; }
 th, td { border-bottom: 1px solid #ddd; padding: .5rem; text-align: left; }
 .erreur { color: #b00020; }
 button { margin-right: .4rem; }
+.import { display: flex; align-items: center; gap: .75rem; margin-top: .75rem; }
+.resume { margin-top: .75rem; padding: .75rem; border: 1px solid #ddd; border-radius: 4px; }
 </style>
