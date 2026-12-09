@@ -1,0 +1,36 @@
+from django.db import models
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from django.db import models
+
+
+class Stock(models.Model):
+    produit = models.ForeignKey("catalogue.Produit", on_delete=models.PROTECT, related_name="stocks")
+    entrepot = models.ForeignKey("referentiel.Entrepot", on_delete=models.PROTECT, related_name="stocks")
+    quantite = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["produit", "entrepot"], name="stock_unique_produit_entrepot"),
+        ]
+
+    def __str__(self):
+        return f"{self.produit} @ {self.entrepot}: {self.quantite}"
+
+
+class MouvementStock(models.Model):
+    ENTREE = "ENTREE"
+    SORTIE = "SORTIE"
+    TYPES = [(ENTREE, "Entree"), (SORTIE, "Sortie")]
+
+    produit = models.ForeignKey("catalogue.Produit", on_delete=models.PROTECT, related_name="mouvements")
+    entrepot = models.ForeignKey("referentiel.Entrepot", on_delete=models.PROTECT, related_name="mouvements")
+    type_mouvement = models.CharField(max_length=6, choices=TYPES)
+    quantite = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    date_mouvement = models.DateTimeField(auto_now_add=True)
+    remarque = models.CharField(max_length=255, blank=True)
+    utilisateur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+")
+
+    class Meta:
+        ordering = ["-date_mouvement"]
+# Create your models here.
