@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "users",
     "referentiel",
     "catalogue",
+    "commandes",
 ]
 
 MIDDLEWARE = [
