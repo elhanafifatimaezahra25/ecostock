@@ -5,6 +5,7 @@ import LoginView from "./views/LoginView.vue";
 import HomeView from "./views/HomeView.vue";
 import { getUser } from "./api";
 import ProduitsView from "./views/ProduitsView.vue";
+import StocksView from "./views/StocksView.vue";
 
 const routes = [
   { path: "/login", component: LoginView, meta: { public: true } },
@@ -12,6 +13,7 @@ const routes = [
   { path: "/entrepots", component: EntrepotsView },
   { path: "/fournisseurs", component: FournisseursView },
   { path: "/produits", component: ProduitsView },
+  { path: "/stocks", component: StocksView },
 ];
 
 const router = createRouter({ history: createWebHistory(), routes });
