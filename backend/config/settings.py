@@ -43,7 +43,7 @@ INSTALLED_APPS = [
     "referentiel",
     "catalogue",
     "stocks",
-    "commande",
+    "commandes",
 
 ]
 
