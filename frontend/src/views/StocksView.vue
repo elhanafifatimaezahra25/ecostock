@@ -15,6 +15,10 @@ const filtreType = ref("");
 const vide = () => ({ produit: "", entrepot: "", type_mouvement: "ENTREE", quantite: 1, remarque: "" });
 const form = ref(vide());
 
+const videTransfert = () => ({ produit: "", entrepot_source: "", entrepot_destination: "", quantite: 1, remarque: "" });
+const formTransfert = ref(videTransfert());
+const entrepotsActifs = computed(() => entrepots.value.filter((e) => e.actif !== false));
+
 const role = getUser()?.role;
 const peutEcrire = computed(() => role === "ADMIN" || role === "GESTIONNAIRE");
 
@@ -66,6 +70,19 @@ async function enregistrer() {
   }
 }
 
+async function enregistrerTransfert() {
+  erreur.value = "";
+  succes.value = "";
+  try {
+    await api.post("/transferts/", { ...formTransfert.value, quantite: Number(formTransfert.value.quantite) });
+    succes.value = "Transfert effectue.";
+    formTransfert.value = videTransfert();
+    await chargerDonnees();
+  } catch (e) {
+    erreur.value = messageErreur(e);
+  }
+}
+
 const formatDate = (iso) => new Date(iso).toLocaleString("fr-FR");
 
 onMounted(async () => {
@@ -98,6 +115,27 @@ onMounted(async () => {
         <input v-model="form.quantite" type="number" min="1" step="1" placeholder="Quantite" required />
         <input v-model="form.remarque" placeholder="Remarque (facultatif)" maxlength="255" />
         <div><button type="submit">Enregistrer</button></div>
+      </form>
+    </section>
+
+        <section v-if="peutEcrire" class="bloc">
+      <h2>Transferer du stock entre entrepots</h2>
+      <form @submit.prevent="enregistrerTransfert" class="grille">
+        <select v-model="formTransfert.produit" required>
+          <option value="" disabled>Produit</option>
+          <option v-for="p in produits" :key="p.id" :value="p.id">{{ p.reference }} - {{ p.nom }}</option>
+        </select>
+        <select v-model="formTransfert.entrepot_source" required>
+          <option value="" disabled>Entrepot source</option>
+          <option v-for="e in entrepots" :key="e.id" :value="e.id">{{ e.code }} - {{ e.nom }}</option>
+        </select>
+        <select v-model="formTransfert.entrepot_destination" required>
+          <option value="" disabled>Entrepot destination</option>
+          <option v-for="e in entrepotsActifs" :key="e.id" :value="e.id">{{ e.code }} - {{ e.nom }}</option>
+        </select>
+        <input v-model="formTransfert.quantite" type="number" min="1" step="1" placeholder="Quantite" required />
+        <input v-model="formTransfert.remarque" placeholder="Remarque (facultatif)" maxlength="255" />
+        <div><button type="submit">Transferer</button></div>
       </form>
     </section>
 
@@ -139,7 +177,7 @@ onMounted(async () => {
     </label>
     <table>
       <thead>
-        <tr><th>Date</th><th>Type</th><th>Produit</th><th>Entrepot</th><th>Quantite</th><th>Remarque</th></tr>
+          <tr><th>Date</th><th>Type</th><th>Produit</th><th>Entrepot</th><th>Quantite</th><th>Transfert</th><th>Remarque</th></tr>
       </thead>
       <tbody>
         <tr v-for="m in mouvements" :key="m.id">
@@ -148,6 +186,7 @@ onMounted(async () => {
           <td>{{ m.produit_nom }}</td>
           <td>{{ m.entrepot_nom }}</td>
           <td>{{ m.quantite }}</td>
+          <td>{{ m.transfert ? "#" + m.transfert : "" }}</td>
           <td>{{ m.remarque }}</td>
         </tr>
         <tr v-if="!mouvements.length"><td colspan="6">Aucun mouvement.</td></tr>

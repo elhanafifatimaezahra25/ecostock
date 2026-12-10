@@ -30,7 +30,20 @@ class MouvementStock(models.Model):
     date_mouvement = models.DateTimeField(auto_now_add=True)
     remarque = models.CharField(max_length=255, blank=True)
     utilisateur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+")
+    transfert = models.ForeignKey("stocks.Transfert", null=True, blank=True, on_delete=models.PROTECT, related_name="mouvements")
 
     class Meta:
         ordering = ["-date_mouvement"]
+
+class Transfert(models.Model):
+    produit = models.ForeignKey("catalogue.Produit", on_delete=models.PROTECT, related_name="transferts")
+    entrepot_source = models.ForeignKey("referentiel.Entrepot", on_delete=models.PROTECT, related_name="transferts_sortants")
+    entrepot_destination = models.ForeignKey("referentiel.Entrepot", on_delete=models.PROTECT, related_name="transferts_entrants")
+    quantite = models.PositiveIntegerField()
+    date_transfert = models.DateTimeField(auto_now_add=True)
+    remarque = models.CharField(max_length=255, blank=True)
+    utilisateur = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        ordering = ["-date_transfert"]
 # Create your models here.
