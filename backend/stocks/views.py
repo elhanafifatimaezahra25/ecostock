@@ -6,6 +6,10 @@ from catalogue.views import LectureTousEcritureAdminGestionnaire
 
 from .models import MouvementStock, Stock
 from .serializers import MouvementStockSerializer, StockSerializer
+from django.db.models import Q
+
+from .models import MouvementStock, Stock, Transfert
+from .serializers import MouvementStockSerializer, StockSerializer, TransfertSerializer
 
 
 class MouvementStockViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
@@ -46,4 +50,21 @@ class StockViewSet(viewsets.ReadOnlyModelViewSet):
             qs = qs.filter(produit_id=p["produit"])
         return qs
 
+class TransfertViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
+                       mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """Transfert entre entrepots : creation et lecture seulement."""
+    queryset = Transfert.objects.select_related(
+        "produit", "entrepot_source", "entrepot_destination"
+    ).prefetch_related("mouvements")
+    serializer_class = TransfertSerializer
+    permission_classes = [IsAuthenticated, LectureTousEcritureAdminGestionnaire]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        p = self.request.query_params
+        if p.get("produit"):
+            qs = qs.filter(produit_id=p["produit"])
+        if p.get("entrepot"):
+            qs = qs.filter(Q(entrepot_source_id=p["entrepot"]) | Q(entrepot_destination_id=p["entrepot"]))
+        return qs
 # Create your views here.
