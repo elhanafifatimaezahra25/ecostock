@@ -79,3 +79,59 @@ Réponse : `{"crees": 18, "erreurs": [{"ligne": 5, "motif": "prix_unitaire inval
 
 Un fichier d'exemple est fourni : `produits.csv` (18 produits valides, 3 lignes en erreur volontaires).
 Interface : bouton « Importer un CSV » sur la page `/produits`.
+## Stocks et mouvements (ECO-14)
+
+Le niveau de stock est conservé par produit et par entrepôt (`Stock`). Chaque entrée ou sortie crée un mouvement (`MouvementStock`) qui met à jour ce niveau dans une transaction. Les mouvements ne sont ni modifiables ni supprimables : pour corriger une erreur, on enregistre un mouvement inverse.
+
+### Endpoints
+
+| Méthode | URL | Rôle | Droits |
+|---|---|---|---|
+| POST | `/api/mouvements/` | Enregistrer une entrée ou une sortie | ADMIN, GESTIONNAIRE |
+| GET | `/api/mouvements/` | Historique des mouvements | Tout utilisateur connecté |
+| GET | `/api/mouvements/{id}/` | Détail d'un mouvement | Tout utilisateur connecté |
+| GET | `/api/stocks/` | Inventaire (produit × entrepôt) | Tout utilisateur connecté |
+
+`PUT`, `PATCH` et `DELETE` sur un mouvement renvoient `405`.
+
+### Corps d'un mouvement (POST)
+
+```json
+{
+  "produit": 1,
+  "entrepot": 1,
+  "type_mouvement": "ENTREE",
+  "quantite": 10,
+  "remarque": "Reception fournisseur"
+}
+```
+
+- `type_mouvement` : `ENTREE` ou `SORTIE`
+- `quantite` : entier strictement positif
+- `remarque` : facultatif
+- `date_mouvement` et `utilisateur` sont renseignés par le serveur
+
+### Règles métier
+
+- Une sortie supérieure au stock disponible est refusée (`400`, message « Stock insuffisant : N disponible(s) »). Le stock ne devient jamais négatif.
+- Une quantité nulle ou négative est refusée (`400`).
+- La première entrée d'un produit dans un entrepôt crée la ligne de stock.
+
+### Filtres
+
+| Endpoint | Paramètres |
+|---|---|
+| `/api/mouvements/` | `produit`, `entrepot`, `type` (`ENTREE` ou `SORTIE`), `date_debut`, `date_fin` (format `AAAA-MM-JJ`) |
+| `/api/stocks/` | `produit`, `entrepot` |
+
+Exemple : `GET /api/mouvements/?entrepot=1&type=SORTIE`
+
+### Interface
+
+Page `/stocks` : formulaire d'entrée ou de sortie, inventaire par entrepôt, historique filtrable.
+
+### Tests
+
+```
+docker compose run --rm backend python manage.py test stocks
+```

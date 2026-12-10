@@ -10,5 +10,7 @@ urlpatterns = [
     path("api/auth/me/", me),
     path("api/", include("referentiel.urls")),
     path("api/", include("catalogue.urls")),
+    path("api/", include("stocks.urls")),
     path("api/", include("commandes.urls")),
+
 ]

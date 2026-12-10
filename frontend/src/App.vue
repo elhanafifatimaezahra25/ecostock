@@ -19,6 +19,7 @@ function logout() {
     <router-link to="/entrepots">Entrepôts</router-link>
     <router-link to="/fournisseurs">Fournisseurs</router-link>
     <router-link to="/produits">Produits</router-link>
+    <router-link to="/stocks">Stocks</router-link>
     <router-link to="/commandes">Commandes</router-link>
     <span class="spacer"></span>
     <span>{{ user?.username }} ({{ user?.role }})</span>
