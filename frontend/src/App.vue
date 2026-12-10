@@ -13,13 +13,14 @@ function logout() {
 </script>
 
 <template>
-  <nav v-if="route.path !== '/login'">
+    <nav v-if="route.path !== '/login'">
     <strong>EcoStock</strong>
     <router-link to="/">Accueil</router-link>
     <router-link to="/entrepots">Entrepôts</router-link>
     <router-link to="/fournisseurs">Fournisseurs</router-link>
     <router-link to="/produits">Produits</router-link>
     <router-link to="/stocks">Stocks</router-link>
+    <router-link to="/commandes">Commandes</router-link>
     <span class="spacer"></span>
     <span>{{ user?.username }} ({{ user?.role }})</span>
     <button @click="logout">Déconnexion</button>
