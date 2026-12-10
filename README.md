@@ -135,3 +135,23 @@ Page `/stocks` : formulaire d'entrée ou de sortie, inventaire par entrepôt, hi
 ```
 docker compose run --rm backend python manage.py test stocks
 ```
+### Transferts entre entrepots (ECO-16)
+
+`POST /api/transferts/` : transfere une quantite d'un entrepot a un autre (sortie dans la source + entree dans la destination, dans la meme transaction).
+
+Corps de la requete :
+{
+  "produit": 1,
+  "entrepot_source": 1,
+  "entrepot_destination": 2,
+  "quantite": 4,
+  "remarque": "facultatif"
+}
+
+- Reponse 201 : le transfert avec ses deux mouvements (`mouvements`).
+- Reponse 400 : stock source insuffisant, source = destination, destination inactive ou quantite <= 0. Rien n'est modifie.
+
+`GET /api/transferts/` et `GET /api/transferts/<id>/` : lecture, filtres `produit` et `entrepot` (source ou destination). PUT, PATCH et DELETE renvoient 405.
+
+Droits : lecture pour tout utilisateur connecte, ecriture pour ADMIN et GESTIONNAIRE.
+Chaque mouvement issu d'un transfert porte son identifiant dans le champ `transfert`.
