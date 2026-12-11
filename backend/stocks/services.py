@@ -72,7 +72,4 @@ def effectuer_transfert(*, produit, entrepot_source, entrepot_destination, quant
         produit=produit, entrepot=entrepot_destination, type_mouvement=MouvementStock.ENTREE,
         quantite=quantite, remarque=remarque, utilisateur=utilisateur, transfert=transfert,
     )
-    transaction.on_commit(
-        lambda: _declencher_verification(produit.pk, entrepot.pk)
-    )
     return transfert
