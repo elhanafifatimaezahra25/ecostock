@@ -16,8 +16,13 @@ class BonCommande(models.Model):
     statut = models.CharField(max_length=10, choices=Statut.choices, default=Statut.BROUILLON)
     date_creation = models.DateTimeField(auto_now_add=True)
     date_envoi = models.DateTimeField(null=True, blank=True)
+    date_reception = models.DateTimeField(null=True, blank=True)
     cree_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL,
                                  related_name="commandes")
+    recu_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="receptions")
+    alerte = models.OneToOneField("stocks.Alerte", null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="bon_commande")
 
     class Meta:
         ordering = ["-date_creation"]

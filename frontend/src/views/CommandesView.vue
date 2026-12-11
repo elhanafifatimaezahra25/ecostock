@@ -9,6 +9,7 @@ const commandes = ref([]);
 const fournisseurs = ref([]);
 const entrepots = ref([]);
 const produits = ref([]);
+const alertes = ref([]);
 const ouvert = ref(null);
 const error = ref("");
 
@@ -19,8 +20,26 @@ const produitsDuFournisseur = computed(() =>
   produits.value.filter((p) => !form.value.fournisseur || p.fournisseur === Number(form.value.fournisseur))
 );
 
+// Alertes actives qui n'ont pas encore de bon de commande en cours
+const alertesATraiter = computed(() => {
+  const dejaCommandees = new Set(commandes.value.filter((b) => b.alerte).map((b) => b.alerte));
+  return alertes.value.filter((a) => !dejaCommandees.has(a.id));
+});
+const quantiteSuggeree = (a) => Math.max(2 * a.seuil - a.quantite_declenchement, a.seuil, 1);
+
 async function charger() {
-  commandes.value = liste((await api.get("/commandes/")).data);
+  const [c, a] = await Promise.all([api.get("/commandes/"), api.get("/alertes/", { params: { statut: "ACTIVE" } })]);
+  commandes.value = liste(c.data);
+  alertes.value = liste(a.data);
+}
+
+async function commanderDepuisAlerte(a) {
+  try {
+    await api.post("/commandes/depuis-alerte/", { alerte_id: a.id });
+    await charger();
+  } catch (e) {
+    alert(e.response?.data?.detail ?? "Erreur");
+  }
 }
 
 onMounted(async () => {
@@ -63,11 +82,35 @@ async function supprimer(bon) {
   await api.delete(`/commandes/${bon.id}/`);
   charger();
 }
+
+async function receptionner(bon) {
+  if (!confirm(`Confirmer la réception de ${bon.numero} ? Le stock de ${bon.entrepot_nom} sera augmenté.`)) return;
+  action(bon, "receptionner");
+}
 </script>
 
 <template>
   <div class="page">
     <h2>Commandes fournisseurs</h2>
+
+    <section v-if="peutModifier && alertesATraiter.length" class="carte alertes">
+      <h3>⚠️ Alertes de stock à traiter ({{ alertesATraiter.length }})</h3>
+      <table>
+        <thead>
+          <tr><th>Produit</th><th>Entrepôt</th><th>Stock</th><th>Seuil</th><th>Quantité suggérée</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="a in alertesATraiter" :key="a.id">
+            <td>{{ a.produit_reference }} - {{ a.produit_nom }}</td>
+            <td>{{ a.entrepot_nom }}</td>
+            <td>{{ a.quantite_declenchement }}</td>
+            <td>{{ a.seuil }}</td>
+            <td>{{ quantiteSuggeree(a) }}</td>
+            <td><button class="principal" @click="commanderDepuisAlerte(a)">Créer le bon de commande</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
 
     <form v-if="peutModifier" class="carte" @submit.prevent="creer">
       <h3>Nouveau bon de commande</h3>
@@ -116,7 +159,7 @@ async function supprimer(bon) {
       <tbody>
         <template v-for="b in commandes" :key="b.id">
           <tr @click="ouvert = ouvert === b.id ? null : b.id" class="cliquable">
-            <td>{{ b.numero }}</td>
+            <td>{{ b.numero }} <span v-if="b.alerte" class="badge-alerte" title="Créé depuis une alerte">⚠️</span></td>
             <td>{{ b.fournisseur_nom }}</td>
             <td>{{ b.entrepot_nom }}</td>
             <td><span :class="['statut', b.statut]">{{ b.statut }}</span></td>
@@ -124,6 +167,7 @@ async function supprimer(bon) {
             <td>{{ new Date(b.date_creation).toLocaleDateString("fr-FR") }}</td>
             <td v-if="peutModifier" @click.stop>
               <button v-if="b.statut === 'BROUILLON'" @click="action(b, 'envoyer')">Envoyer</button>
+              <button v-if="b.statut === 'ENVOYEE'" class="principal" @click="receptionner(b)">Réceptionner</button>
               <button v-if="['BROUILLON', 'ENVOYEE'].includes(b.statut)" @click="action(b, 'annuler')">Annuler</button>
               <button v-if="b.statut === 'BROUILLON'" @click="supprimer(b)">🗑️</button>
             </td>
@@ -132,6 +176,9 @@ async function supprimer(bon) {
             <td :colspan="peutModifier ? 7 : 6" class="detail">
               <div v-for="l in b.lignes" :key="l.id">
                 {{ l.produit_nom }} — {{ l.quantite }} × {{ l.prix_unitaire }} DH = <b>{{ l.montant }} DH</b>
+              </div>
+              <div v-if="b.date_reception" class="reception">
+                Réceptionné le {{ new Date(b.date_reception).toLocaleString("fr-FR") }}
               </div>
             </td>
           </tr>
@@ -160,4 +207,7 @@ th { background: #f0f4f0; }
 .RECUE { background: #e8f5e9; color: #2e7d32; }
 .ANNULEE { background: #ffebee; color: #c62828; }
 .error { color: #c62828; }
+.alertes { border-color: #e57373; background: #fff5f5; }
+.alertes table { background: white; }
+.badge-alerte { font-size: 12px; }
 </style>
