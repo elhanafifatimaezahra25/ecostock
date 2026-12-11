@@ -22,8 +22,8 @@ class BonCommandeSerializer(serializers.ModelSerializer):
     class Meta:
         model = BonCommande
         fields = ["id", "numero", "statut", "fournisseur", "fournisseur_nom", "entrepot", "entrepot_nom",
-                  "date_creation", "date_envoi", "date_reception", "lignes", "total"]
-        read_only_fields = ["numero", "statut", "date_creation", "date_envoi", "date_reception"]
+                  "date_creation", "date_envoi", "date_reception", "alerte", "lignes", "total"]
+        read_only_fields = ["numero", "statut", "date_creation", "date_envoi", "date_reception", "alerte"]
 
     def validate_lignes(self, lignes):
         if not lignes:

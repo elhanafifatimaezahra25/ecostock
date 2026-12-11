@@ -21,6 +21,8 @@ class BonCommande(models.Model):
                                  related_name="commandes")
     recu_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                  related_name="receptions")
+    alerte = models.OneToOneField("stocks.Alerte", null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="bon_commande")
 
     class Meta:
         ordering = ["-date_creation"]
