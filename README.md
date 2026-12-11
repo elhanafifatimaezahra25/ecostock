@@ -140,6 +140,8 @@ docker compose run --rm backend python manage.py test stocks
 `POST /api/transferts/` : transfere une quantite d'un entrepot a un autre (sortie dans la source + entree dans la destination, dans la meme transaction).
 
 Corps de la requete :
+
+```json
 {
   "produit": 1,
   "entrepot_source": 1,
@@ -147,6 +149,7 @@ Corps de la requete :
   "quantite": 4,
   "remarque": "facultatif"
 }
+```
 
 - Reponse 201 : le transfert avec ses deux mouvements (`mouvements`).
 - Reponse 400 : stock source insuffisant, source = destination, destination inactive ou quantite <= 0. Rien n'est modifie.
@@ -155,3 +158,37 @@ Corps de la requete :
 
 Droits : lecture pour tout utilisateur connecte, ecriture pour ADMIN et GESTIONNAIRE.
 Chaque mouvement issu d'un transfert porte son identifiant dans le champ `transfert`.
+## Alertes de stock sous le seuil minimum (ECO-17)
+
+Une alerte est créée quand la quantité d'un produit dans un entrepôt passe **strictement sous** son `seuil_minimum`. Elle est résolue automatiquement quand le stock remonte au niveau du seuil ou au-dessus.
+
+### Fonctionnement
+
+- Modèle `Alerte` (app `stocks`) : produit, entrepôt, quantité au déclenchement, seuil, statut (`ACTIVE` ou `RESOLUE`), dates de création et de résolution.
+- Une seule alerte `ACTIVE` par couple (produit, entrepôt), garantie par une contrainte en base. L'historique des alertes résolues est conservé.
+- Chaque mouvement ou transfert déclenche, après validation de la transaction, la tâche Celery `stocks.tasks.verifier_seuil_task` pour l'entrepôt concerné (source et destination pour un transfert).
+- Une tâche planifiée Celery beat, `stocks.tasks.verifier_tous_les_seuils`, vérifie tous les stocks toutes les 15 minutes (`CELERY_BEAT_SCHEDULE` dans `config/settings.py`). Elle rattrape les cas manqués, par exemple si Redis était arrêté.
+- Si Celery est indisponible, le mouvement reste enregistré : l'erreur est journalisée et la tâche planifiée prend le relais.
+
+### API
+
+| Méthode | URL | Description |
+|---|---|---|
+| GET | `/api/alertes/` | Liste des alertes (lecture pour tout utilisateur connecté) |
+| GET | `/api/alertes/?statut=ACTIVE` | Alertes actives seulement (`RESOLUE` pour l'historique) |
+
+L'API est en lecture seule : un `POST`, `PUT`, `PATCH` ou `DELETE` renvoie 405.
+
+### Interface
+
+La page `/stocks` affiche un bandeau rouge avec le tableau des alertes actives. Il se rafraîchit environ 1,5 seconde après chaque mouvement ou transfert, le temps que la tâche Celery s'exécute.
+
+### Tests
+
+```bash
+docker compose run --rm backend python manage.py test stocks.tests_alertes
+```
+
+### Lien avec les commandes (ECO-13)
+
+À ce stade, l'alerte est créée et affichée. La génération d'un bon de commande à partir d'une alerte sera branchée dans `stocks/alertes.py`, juste après la création de l'alerte .
