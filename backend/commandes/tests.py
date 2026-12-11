@@ -3,6 +3,7 @@ from catalogue.models import Categorie, Produit
 from referentiel.models import Entrepot, Fournisseur
 from users.models import User
 from .models import BonCommande
+from stocks.models import MouvementStock, Stock
 
 
 class BonCommandeTests(APITestCase):
@@ -49,3 +50,24 @@ class BonCommandeTests(APITestCase):
         self.client.force_authenticate(resp)
         self.assertEqual(self.client.get("/api/commandes/").status_code, 200)
         self.assertEqual(self.creer_bon().status_code, 403)
+    def test_reception_augmente_le_stock(self):
+        bon_id = self.creer_bon().data["id"]
+        self.client.post(f"/api/commandes/{bon_id}/envoyer/")
+        r = self.client.post(f"/api/commandes/{bon_id}/receptionner/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data["statut"], "RECUE")
+        stock = Stock.objects.get(produit=self.produit, entrepot=self.entrepot)
+        self.assertEqual(stock.quantite, 10)
+        self.assertEqual(MouvementStock.objects.filter(type_mouvement="ENTREE").count(), 1)
+
+    def test_reception_brouillon_refusee(self):
+        bon_id = self.creer_bon().data["id"]
+        self.assertEqual(self.client.post(f"/api/commandes/{bon_id}/receptionner/").status_code, 400)
+        self.assertFalse(Stock.objects.exists())
+
+    def test_double_reception_refusee(self):
+        bon_id = self.creer_bon().data["id"]
+        self.client.post(f"/api/commandes/{bon_id}/envoyer/")
+        self.client.post(f"/api/commandes/{bon_id}/receptionner/")
+        self.assertEqual(self.client.post(f"/api/commandes/{bon_id}/receptionner/").status_code, 400)
+        self.assertEqual(Stock.objects.get(produit=self.produit).quantite, 10)

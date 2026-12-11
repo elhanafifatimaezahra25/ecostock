@@ -1,7 +1,10 @@
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from stocks.models import MouvementStock
+from stocks.services import enregistrer_mouvement
 from users.permissions import IsGestionnaireOrAdmin
 from .models import BonCommande
 from .serializers import BonCommandeSerializer
@@ -43,4 +46,27 @@ class BonCommandeViewSet(viewsets.ModelViewSet):
                             status=status.HTTP_400_BAD_REQUEST)
         bon.statut = Statut.ANNULEE
         bon.save()
+        return Response(self.get_serializer(bon).data)
+
+    @action(detail=True, methods=["post"])
+    def receptionner(self, request, pk=None):
+        with transaction.atomic():
+            # Verrou de ligne : deux clics simultanés ne peuvent pas réceptionner deux fois
+            bon = BonCommande.objects.select_for_update().get(pk=self.get_object().pk)
+            if bon.statut != Statut.ENVOYEE:
+                return Response({"detail": "Seul un bon envoyé peut être réceptionné."},
+                                status=status.HTTP_400_BAD_REQUEST)
+            for ligne in bon.lignes.select_related("produit"):
+                enregistrer_mouvement(
+                    produit=ligne.produit,
+                    entrepot=bon.entrepot,
+                    type_mouvement=MouvementStock.ENTREE,
+                    quantite=ligne.quantite,
+                    remarque=f"Réception {bon.numero}",
+                    utilisateur=request.user,
+                )
+            bon.statut = Statut.RECUE
+            bon.date_reception = timezone.now()
+            bon.recu_par = request.user
+            bon.save()
         return Response(self.get_serializer(bon).data)

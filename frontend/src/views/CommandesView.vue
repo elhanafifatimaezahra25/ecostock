@@ -63,6 +63,11 @@ async function supprimer(bon) {
   await api.delete(`/commandes/${bon.id}/`);
   charger();
 }
+
+async function receptionner(bon) {
+  if (!confirm(`Confirmer la réception de ${bon.numero} ? Le stock de ${bon.entrepot_nom} sera augmenté.`)) return;
+  action(bon, "receptionner");
+}
 </script>
 
 <template>
@@ -124,6 +129,7 @@ async function supprimer(bon) {
             <td>{{ new Date(b.date_creation).toLocaleDateString("fr-FR") }}</td>
             <td v-if="peutModifier" @click.stop>
               <button v-if="b.statut === 'BROUILLON'" @click="action(b, 'envoyer')">Envoyer</button>
+              <button v-if="b.statut === 'ENVOYEE'" class="principal" @click="receptionner(b)">Réceptionner</button>
               <button v-if="['BROUILLON', 'ENVOYEE'].includes(b.statut)" @click="action(b, 'annuler')">Annuler</button>
               <button v-if="b.statut === 'BROUILLON'" @click="supprimer(b)">🗑️</button>
             </td>
@@ -132,6 +138,9 @@ async function supprimer(bon) {
             <td :colspan="peutModifier ? 7 : 6" class="detail">
               <div v-for="l in b.lignes" :key="l.id">
                 {{ l.produit_nom }} — {{ l.quantite }} × {{ l.prix_unitaire }} DH = <b>{{ l.montant }} DH</b>
+              </div>
+              <div v-if="b.date_reception" class="reception">
+                Réceptionné le {{ new Date(b.date_reception).toLocaleString("fr-FR") }}
               </div>
             </td>
           </tr>
@@ -154,6 +163,7 @@ th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
 th { background: #f0f4f0; }
 .cliquable { cursor: pointer; }
 .detail { background: #fafafa; font-size: 14px; }
+.reception { margin-top: 6px; color: #2e7d32; }
 .statut { padding: 2px 8px; border-radius: 10px; font-size: 12px; }
 .BROUILLON { background: #eee; }
 .ENVOYEE { background: #e3f2fd; color: #1565c0; }
