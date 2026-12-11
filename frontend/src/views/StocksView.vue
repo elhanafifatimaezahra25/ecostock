@@ -4,6 +4,7 @@ import api, { getUser } from "../api";
 
 const stocks = ref([]);
 const mouvements = ref([]);
+const alertes = ref([]);
 const produits = ref([]);
 const entrepots = ref([]);
 const erreur = ref("");
@@ -65,9 +66,24 @@ async function enregistrer() {
     succes.value = form.value.type_mouvement === "ENTREE" ? "Entree enregistree." : "Sortie enregistree.";
     form.value = { ...form.value, quantite: 1, remarque: "" };
     await chargerDonnees();
+    rechargerAlertesApresMouvement();
   } catch (e) {
     erreur.value = messageErreur(e);
   }
+}
+
+async function chargerAlertes() {
+  try {
+    const res = await api.get("/alertes/", { params: { statut: "ACTIVE" } });
+    alertes.value = liste(res);
+  } catch {
+    // le bandeau est secondaire : on n'affiche pas d'erreur bloquante
+  }
+}
+
+// La verification se fait en tache de fond (Celery) : on attend un peu avant de relire
+function rechargerAlertesApresMouvement() {
+  setTimeout(chargerAlertes, 1500);
 }
 
 async function enregistrerTransfert() {
@@ -78,6 +94,7 @@ async function enregistrerTransfert() {
     succes.value = "Transfert effectue.";
     formTransfert.value = videTransfert();
     await chargerDonnees();
+    rechargerAlertesApresMouvement();
   } catch (e) {
     erreur.value = messageErreur(e);
   }
@@ -88,6 +105,7 @@ const formatDate = (iso) => new Date(iso).toLocaleString("fr-FR");
 onMounted(async () => {
   await chargerReferences();
   await chargerDonnees();
+  await chargerAlertes();
 });
 </script>
 
@@ -96,6 +114,27 @@ onMounted(async () => {
     <h1>Stocks</h1>
     <p v-if="erreur" class="erreur">{{ erreur }}</p>
     <p v-if="succes" class="succes">{{ succes }}</p>
+
+    <section v-if="alertes.length" class="bloc alertes">
+      <h2>Alertes de stock ({{ alertes.length }})</h2>
+      <p class="bandeau">
+        {{ alertes.length }} produit(s) sous le seuil minimum.
+      </p>
+      <table>
+        <thead>
+          <tr><th>Produit</th><th>Entrepot</th><th>Quantite</th><th>Seuil</th><th>Depuis</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="a in alertes" :key="a.id">
+            <td>{{ a.produit_reference }} - {{ a.produit_nom }}</td>
+            <td>{{ a.entrepot_nom }}</td>
+            <td>{{ a.quantite_declenchement }}</td>
+            <td>{{ a.seuil }}</td>
+            <td>{{ formatDate(a.date_creation) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
 
     <section v-if="peutEcrire" class="bloc">
       <h2>Enregistrer un mouvement</h2>
@@ -205,4 +244,6 @@ th, td { border-bottom: 1px solid #ddd; padding: .5rem; text-align: left; }
 .erreur { color: #b00020; }
 .succes { color: #2e7d32; }
 button { margin-right: .4rem; }
+.alertes { border: 1px solid #b00020; border-radius: 6px; padding: .75rem 1rem; background: #fdecea; }
+.bandeau { color: #b00020; font-weight: 600; margin-bottom: .5rem; }
 </style>
