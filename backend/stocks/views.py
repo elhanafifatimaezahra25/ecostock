@@ -1,15 +1,16 @@
-from django.shortcuts import render
+from django.db.models import Q
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from catalogue.views import LectureTousEcritureAdminGestionnaire
 
-from .models import MouvementStock, Stock
-from .serializers import MouvementStockSerializer, StockSerializer
-from django.db.models import Q
-
-from .models import MouvementStock, Stock, Transfert
-from .serializers import MouvementStockSerializer, StockSerializer, TransfertSerializer
+from .models import Alerte, MouvementStock, Stock, Transfert
+from .serializers import (
+    AlerteSerializer,
+    MouvementStockSerializer,
+    StockSerializer,
+    TransfertSerializer,
+)
 
 
 class MouvementStockViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
@@ -66,5 +67,16 @@ class TransfertViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
             qs = qs.filter(produit_id=p["produit"])
         if p.get("entrepot"):
             qs = qs.filter(Q(entrepot_source_id=p["entrepot"]) | Q(entrepot_destination_id=p["entrepot"]))
+        return qs
+
+class AlerteViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = AlerteSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        qs = Alerte.objects.select_related("produit", "entrepot")
+        statut = self.request.query_params.get("statut")
+        if statut:
+            qs = qs.filter(statut=statut.upper())
         return qs
 # Create your views here.

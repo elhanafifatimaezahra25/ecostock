@@ -2,6 +2,7 @@ from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models import Q
 
 
 class Stock(models.Model):
@@ -46,4 +47,36 @@ class Transfert(models.Model):
 
     class Meta:
         ordering = ["-date_transfert"]
+
+class Alerte(models.Model):
+    class Statut(models.TextChoices):
+        ACTIVE = "ACTIVE", "Active"
+        RESOLUE = "RESOLUE", "Resolue"
+
+    produit = models.ForeignKey(
+        "catalogue.Produit", on_delete=models.CASCADE, related_name="alertes"
+    )
+    entrepot = models.ForeignKey(
+        "referentiel.Entrepot", on_delete=models.CASCADE, related_name="alertes"
+    )
+    quantite_declenchement = models.IntegerField()
+    seuil = models.IntegerField()
+    statut = models.CharField(
+        max_length=10, choices=Statut.choices, default=Statut.ACTIVE
+    )
+    date_creation = models.DateTimeField(auto_now_add=True)
+    date_resolution = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-date_creation"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["produit", "entrepot"],
+                condition=Q(statut="ACTIVE"),
+                name="alerte_active_unique_par_produit_entrepot",
+            )
+        ]
+
+    def __str__(self):
+        return f"Alerte {self.produit} / {self.entrepot} ({self.statut})"
 # Create your models here.
