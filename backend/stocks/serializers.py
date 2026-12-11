@@ -1,8 +1,9 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
-from .models import MouvementStock, Stock
-from .services import enregistrer_mouvement
-from .models import MouvementStock, Stock, Transfert
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework import serializers
+
+from .models import Alerte, MouvementStock, Stock, Transfert
 from .services import effectuer_transfert, enregistrer_mouvement
 
 
@@ -64,3 +65,14 @@ class TransfertSerializer(serializers.ModelSerializer):
             )
         except DjangoValidationError as e:
             raise serializers.ValidationError({"detail": e.messages})
+
+class AlerteSerializer(serializers.ModelSerializer):
+    produit_nom = serializers.ReadOnlyField(source="produit.nom")
+    produit_reference = serializers.ReadOnlyField(source="produit.reference")
+    entrepot_nom = serializers.ReadOnlyField(source="entrepot.nom")
+
+    class Meta:
+        model = Alerte
+        fields = ["id", "produit", "produit_reference", "produit_nom",
+                  "entrepot", "entrepot_nom", "quantite_declenchement",
+                  "seuil", "statut", "date_creation", "date_resolution"]
