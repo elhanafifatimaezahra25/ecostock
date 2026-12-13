@@ -1,0 +1,43 @@
+@startuml
+title Alerte sous le seuil minimum (Celery)
+
+participant "Celery beat" as B
+participant "Redis\n(broker)" as R
+participant "Celery worker" as W
+participant "alertes.\nverifier_seuil" as A
+database "PostgreSQL" as DB
+actor "Gestionnaire" as U
+participant "Frontend Vue\n(StocksView)" as F
+participant "API Django\n(/api/alertes/)" as API
+
+== Declenchement apres un mouvement ou un transfert ==
+[-> R : verifier_seuil_task(produit, entrepot)\n(envoyee via on_commit)
+R -> W : Tache disponible
+W -> A : verifier_seuil(produit, entrepot)
+
+== Declenchement periodique (toutes les 15 min) ==
+B -> R : verifier_tous_les_seuils
+R -> W : Tache disponible
+W -> A : verifier_tous_les_stocks()\n(appelle verifier_seuil pour chaque Stock)
+
+== Verification du seuil ==
+A -> DB : Lit Stock et seuil_minimum du Produit
+
+alt Stock < seuil_minimum
+    A -> DB : Alerte ACTIVE existe deja ?
+    alt Aucune alerte ACTIVE
+        A -> DB : Cree Alerte ACTIVE\n(quantite_declenchement, seuil)
+    else Alerte deja ACTIVE
+        A -> A : Rien a faire\n(une seule ACTIVE par produit et entrepot)
+    end
+else Stock >= seuil_minimum
+    A -> DB : Passe l'Alerte ACTIVE en RESOLUE\n(date_resolution)
+end
+
+== Affichage ==
+U -> F : Ouvre la page /stocks
+F -> API : GET /api/alertes/?statut=ACTIVE
+API -> DB : Lit les alertes ACTIVE
+API --> F : Liste des alertes
+F --> U : Bandeau d'alertes actives
+@enduml
