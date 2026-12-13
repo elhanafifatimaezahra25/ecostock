@@ -1,0 +1,31 @@
+@startuml
+title Transfert de stock entre entrepots
+
+actor "Gestionnaire" as U
+participant "Frontend Vue\n(StocksView)" as F
+participant "API Django\n(/api/transferts/)" as API
+participant "services.\neffectuer_transfert" as S
+database "PostgreSQL" as DB
+participant "Celery\n(verifier_seuil_task)" as C
+
+U -> F : Saisit le transfert\n(produit, entrepot source,\nentrepot destination, quantite)
+F -> API : POST /api/transferts/ (JWT)
+API -> S : effectuer_transfert(...)
+S -> DB : Transaction + select_for_update(Stock source et destination)
+
+alt Stock source insuffisant
+    S --> API : Erreur (stock negatif interdit)
+    API --> F : 400
+    F --> U : Message d'erreur
+else Transfert valide
+    S -> DB : Cree Transfert
+    S -> DB : SORTIE sur entrepot source (liee au Transfert)
+    S -> DB : ENTREE sur entrepot destination (liee au Transfert)
+    S -> DB : Met a jour les deux Stock
+    S -> DB : Commit
+    S ->> C : on_commit : verifier_seuil_task(produit, source)
+    S ->> C : on_commit : verifier_seuil_task(produit, destination)
+    API --> F : 201 Created
+    F --> U : Inventaire et historique rafraichis
+end
+@enduml
