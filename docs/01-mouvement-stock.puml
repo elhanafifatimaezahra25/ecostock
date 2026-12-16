@@ -1,0 +1,27 @@
+@startuml
+title Enregistrement d'un mouvement de stock
+
+actor "Gestionnaire" as U
+participant "Frontend Vue\n(StocksView)" as F
+participant "API Django\n(/api/mouvements/)" as API
+participant "services.\nenregistrer_mouvement" as S
+database "PostgreSQL" as DB
+participant "Celery\n(verifier_seuil_task)" as C
+
+U -> F : Saisit le mouvement\n(produit, entrepot, type, quantite)
+F -> API : POST /api/mouvements/ (JWT)
+API -> S : enregistrer_mouvement(...)
+S -> DB : Transaction + select_for_update(Stock)
+
+alt SORTIE et stock insuffisant
+    S --> API : Erreur (stock negatif interdit)
+    API --> F : 400
+    F --> U : Message d'erreur
+else Mouvement valide
+    S -> DB : Met a jour Stock + insere MouvementStock
+    S -> DB : Commit
+    S ->> C : on_commit : verifier_seuil_task(produit, entrepot)
+    API --> F : 201 Created
+    F --> U : Inventaire et historique rafraichis
+end
+@enduml

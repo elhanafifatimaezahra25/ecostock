@@ -1,0 +1,32 @@
+@startuml
+title Alerte sous le seuil vers bon de commande (ECO-13)
+
+actor "Gestionnaire" as U
+participant "Frontend Vue\n(StocksView)" as F
+participant "API Django\n(/api/alertes/)" as AL
+participant "API Django\n(/api/commandes/)" as CMD
+participant "services.\nenregistrer_mouvement" as S
+participant "Celery\n(verifier_seuil_task)" as C
+database "PostgreSQL" as DB
+
+== Alerte active ==
+U -> F : Ouvre la page /stocks
+F -> AL : GET /api/alertes/?statut=ACTIVE
+AL -> DB : Lit les alertes ACTIVE
+AL --> F : Liste des alertes
+F --> U : Bandeau d'alertes actives
+
+== Creation manuelle du bon brouillon ==
+U -> F : Clique sur "Creer le bon de commande"
+F -> CMD : POST /api/commandes/ (JWT)\n(a partir de l'alerte)
+CMD -> DB : Cree le bon BROUILLON\n(fournisseur, entrepot, produit,\nquantite suggeree, prix)
+CMD --> F : 201 Created
+F --> U : Bon de commande brouillon affiche
+
+== Reception de la marchandise (ECO-20) ==
+U -> CMD : Valide la reception
+CMD -> S : enregistrer_mouvement(ENTREE)
+S -> DB : Met a jour Stock + insere MouvementStock
+S ->> C : on_commit : verifier_seuil_task(produit, entrepot)
+C -> DB : Stock >= seuil : Alerte ACTIVE passe a RESOLUE
+@enduml
