@@ -1,6 +1,10 @@
 from django.db.models import Q
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .valorisation import calculer_valorisation
 
 from catalogue.views import LectureTousEcritureAdminGestionnaire
 
@@ -79,4 +83,14 @@ class AlerteViewSet(viewsets.ReadOnlyModelViewSet):
         if statut:
             qs = qs.filter(statut=statut.upper())
         return qs
+
+class ValorisationView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        data = calculer_valorisation(
+            entrepot_id=request.query_params.get("entrepot"),
+            categorie_id=request.query_params.get("categorie"),
+        )
+        return Response(data)
 # Create your views here.
