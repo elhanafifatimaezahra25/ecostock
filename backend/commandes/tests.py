@@ -77,6 +77,28 @@ class BonCommandeTests(APITestCase):
         self.assertEqual(Stock.objects.get(produit=self.produit).quantite, 10)
 
 
+    def test_bon_livraison_pdf(self):
+        bon_id = self.creer_bon().data["id"]
+        self.client.post(f"/api/commandes/{bon_id}/envoyer/")
+        numero = self.client.post(f"/api/commandes/{bon_id}/receptionner/").data["numero"]
+        r = self.client.get(f"/api/commandes/{bon_id}/bon-livraison/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Content-Type"], "application/pdf")
+        self.assertTrue(r.content.startswith(b"%PDF"))
+        self.assertIn(numero.replace("BC-", "BL-"), r["Content-Disposition"])
+
+    def test_bon_livraison_refuse_si_non_recu(self):
+        bon_id = self.creer_bon().data["id"]
+        self.assertEqual(self.client.get(f"/api/commandes/{bon_id}/bon-livraison/").status_code, 400)
+
+    def test_responsable_peut_telecharger_le_bon_de_livraison(self):
+        bon_id = self.creer_bon().data["id"]
+        self.client.post(f"/api/commandes/{bon_id}/envoyer/")
+        self.client.post(f"/api/commandes/{bon_id}/receptionner/")
+        self.client.force_authenticate(User.objects.create_user("resp3", password="x", role="RESPONSABLE"))
+        self.assertEqual(self.client.get(f"/api/commandes/{bon_id}/bon-livraison/").status_code, 200)
+
+
 def verification_directe(produit_id, entrepot_id):
     """Remplace la tâche Celery : vérifie le seuil tout de suite, sans passer par Redis."""
     verifier_seuil(Produit.objects.get(pk=produit_id), Entrepot.objects.get(pk=entrepot_id))
