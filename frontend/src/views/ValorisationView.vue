@@ -40,6 +40,28 @@ onMounted(async () => {
   await chargerReferences();
   await charger();
 });
+
+async function exporterExcel() {
+  const params = {};
+  if (filtreEntrepot.value) params.entrepot = filtreEntrepot.value;
+  if (filtreCategorie.value) params.categorie = filtreCategorie.value;
+  try {
+    const res = await api.get("/valorisation/export/", {
+      params,
+      responseType: "blob",
+    });
+    const url = window.URL.createObjectURL(res.data);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "valorisation_stock.xlsx";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (e) {
+    alert("Échec de l'export Excel.");
+  }
+}
 </script>
 
 <template>
@@ -56,6 +78,7 @@ onMounted(async () => {
         <option value="">Toutes les categories</option>
         <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.nom }}</option>
       </select>
+      <button @click="exporterExcel">Exporter en Excel</button>
     </div>
 
     <div class="total">
