@@ -11,6 +11,8 @@ from .valorisation import calculer_valorisation
 
 from catalogue.views import LectureTousEcritureAdminGestionnaire
 
+from .prevision import calculer_previsions
+
 from .models import Alerte, MouvementStock, Stock, Transfert
 from .serializers import (
     AlerteSerializer,
@@ -110,4 +112,23 @@ class ValorisationExportView(APIView):
         )
         reponse["Content-Disposition"] = 'attachment; filename="valorisation_stock.xlsx"'
         return reponse
-# Create your views here.
+
+class PrevisionView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        try:
+            fenetre = int(request.query_params.get("fenetre", 7))
+            horizon = int(request.query_params.get("horizon", 7))
+        except ValueError:
+            return Response(
+                {"detail": "fenetre et horizon doivent etre des entiers."},
+                status=400,
+            )
+        if fenetre < 1 or horizon < 1:
+            return Response(
+                {"detail": "fenetre et horizon doivent etre superieurs a 0."},
+                status=400,
+            )
+        entrepot_id = request.query_params.get("entrepot") or None
+        return Response(calculer_previsions(entrepot_id, fenetre, horizon))

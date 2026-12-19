@@ -22,6 +22,7 @@ function logout() {
     <router-link to="/stocks">Stocks</router-link>
     <router-link to="/commandes">Commandes</router-link>
     <router-link to="/valorisation">Valorisation</router-link>
+    <router-link to="/previsions">Prévisions</router-link>
     <span class="spacer"></span>
     <span>{{ user?.username }} ({{ user?.role }})</span>
     <button @click="logout">Déconnexion</button>

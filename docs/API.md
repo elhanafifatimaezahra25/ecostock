@@ -216,3 +216,62 @@ Page `/valorisation` : total, valeur par entrepôt, détail par produit, filtres
 ```bash
 docker compose run --rm backend python manage.py test stocks.tests_valorisation
 ```
+### Export Excel (ECO-29)
+
+`GET /api/valorisation/export/` : télécharge la valorisation au format Excel (`valorisation_stock.xlsx`), lecture pour tout utilisateur connecté.
+
+Mêmes filtres que `/api/valorisation/` : `entrepot` et `categorie`.
+
+- Feuille « Synthèse » : valeur par entrepôt et ligne TOTAL.
+- Feuille « Détail » : produit, référence, entrepôt, quantité, prix unitaire, valeur et ligne TOTAL.
+- Sans connexion : `401`.
+
+## Prévisions de consommation (ECO-30)
+
+`GET /api/previsions/` : prévision par moyenne mobile des sorties, lecture pour tout utilisateur connecté.
+
+Les sorties issues d'un transfert sont exclues (un transfert n'est pas de la consommation).
+
+### Filtres
+
+| Paramètre | Description |
+|---|---|
+| `entrepot` | Identifiant d'un entrepôt (facultatif) |
+| `fenetre` | Nombre de jours d'historique pour la moyenne (défaut 7) |
+| `horizon` | Nombre de jours à prévoir (défaut 7) |
+
+### Réponse
+
+Liste triée par couverture croissante (produits sans consommation en fin de liste).
+
+```json
+[
+  {
+    "produit_id": 3,
+    "reference": "P-001",
+    "nom": "Stylo bleu",
+    "stock_actuel": 44,
+    "consommation_moyenne": 2.0,
+    "quantite_prevue": 14.0,
+    "jours_couverture": 22.0,
+    "rupture_probable": false
+  }
+]
+```
+
+- `consommation_moyenne` : sorties de la fenêtre divisées par le nombre de jours.
+- `quantite_prevue` : consommation moyenne × horizon.
+- `jours_couverture` : stock actuel / consommation moyenne, `null` si aucune sortie récente.
+- `rupture_probable` : `true` si `jours_couverture` est inférieur à l'horizon.
+- `fenetre` ou `horizon` non entier ou inférieur à 1 : `400`.
+- Sans connexion : `401`.
+
+### Interface
+
+Page `/previsions` : tableau des prévisions, filtre par entrepôt, réglage de la fenêtre et de l'horizon, badge rouge « Rupture probable ».
+
+### Tests
+
+```bash
+docker compose run --rm backend python manage.py test stocks.tests_prevision
+```
