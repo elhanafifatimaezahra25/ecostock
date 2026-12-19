@@ -99,6 +99,36 @@ class BonCommandeTests(APITestCase):
         self.assertEqual(self.client.get(f"/api/commandes/{bon_id}/bon-livraison/").status_code, 200)
 
 
+    def test_modifier_un_brouillon_remplace_les_lignes(self):
+        bon_id = self.creer_bon().data["id"]
+        r = self.client.put(f"/api/commandes/{bon_id}/", {
+            "fournisseur": self.fournisseur.id, "entrepot": self.entrepot.id,
+            "lignes": [{"produit": self.produit.id, "quantite": 3, "prix_unitaire": "100.00"}],
+        }, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(len(r.data["lignes"]), 1)
+        self.assertEqual(r.data["total"], "300.00")
+
+    def test_modification_refusee_si_envoye(self):
+        bon_id = self.creer_bon().data["id"]
+        self.client.post(f"/api/commandes/{bon_id}/envoyer/")
+        r = self.client.patch(f"/api/commandes/{bon_id}/", {"entrepot": self.entrepot.id}, format="json")
+        self.assertEqual(r.status_code, 400)
+
+    def test_filtre_par_statut(self):
+        bon_id = self.creer_bon().data["id"]
+        self.creer_bon()
+        self.client.post(f"/api/commandes/{bon_id}/envoyer/")
+        r = self.client.get("/api/commandes/?statut=ENVOYEE")
+        self.assertEqual([b["id"] for b in r.data], [bon_id])
+
+    def test_annuler_un_bon_recu_refuse(self):
+        bon_id = self.creer_bon().data["id"]
+        self.client.post(f"/api/commandes/{bon_id}/envoyer/")
+        self.client.post(f"/api/commandes/{bon_id}/receptionner/")
+        self.assertEqual(self.client.post(f"/api/commandes/{bon_id}/annuler/").status_code, 400)
+
+
 def verification_directe(produit_id, entrepot_id):
     """Remplace la tâche Celery : vérifie le seuil tout de suite, sans passer par Redis."""
     verifier_seuil(Produit.objects.get(pk=produit_id), Entrepot.objects.get(pk=entrepot_id))
@@ -151,6 +181,10 @@ class DepuisAlerteTests(APITestCase):
         self.alerte.statut = Alerte.Statut.RESOLUE
         self.alerte.save()
         self.assertEqual(self.depuis_alerte().status_code, 400)
+
+    def test_quantite_invalide_refusee(self):
+        self.assertEqual(self.depuis_alerte(quantite="abc").status_code, 400)
+        self.assertEqual(self.depuis_alerte(quantite=0).status_code, 400)
 
     def test_responsable_ne_peut_pas_commander(self):
         self.client.force_authenticate(User.objects.create_user("resp2", password="x", role="RESPONSABLE"))
