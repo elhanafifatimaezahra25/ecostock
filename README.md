@@ -192,3 +192,42 @@ docker compose run --rm backend python manage.py test stocks.tests_alertes
 ### Lien avec les commandes (ECO-13)
 
 À ce stade, l'alerte est créée et affichée. La génération d'un bon de commande à partir d'une alerte sera branchée dans `stocks/alertes.py`, juste après la création de l'alerte .
+
+## Valorisation du stock (ECO-28)
+
+`GET /api/valorisation/` : valeur du stock (quantité × prix unitaire), lecture pour tout utilisateur connecté.
+
+### Filtres
+
+| Paramètre | Description |
+|---|---|
+| `entrepot` | Identifiant d'un entrepôt |
+| `categorie` | Identifiant d'une catégorie de produits |
+
+### Réponse
+
+```json
+{
+  "total": "580.00",
+  "par_entrepot": [{"entrepot": "Entrepot 1", "valeur": "500.00"}],
+  "detail": [
+    {
+      "produit": "Produit 1", "reference": "P-001", "entrepot": "Entrepot 1",
+      "quantite": 10, "prix_unitaire": "50.00", "valeur": "500.00"
+    }
+  ]
+}
+```
+
+- Un stock vide donne un total de 0 et un détail vide.
+- Sans connexion : `401`.
+
+### Interface
+
+Page `/valorisation` : total, valeur par entrepôt, détail par produit, filtres par entrepôt et par catégorie.
+
+### Tests
+
+```bash
+docker compose run --rm backend python manage.py test stocks.tests_valorisation
+```
