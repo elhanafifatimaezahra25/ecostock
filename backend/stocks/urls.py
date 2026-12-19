@@ -6,6 +6,7 @@ from .views import (
     MouvementStockViewSet,
     StockViewSet,
     TransfertViewSet,
+     ValorisationExportView,
     ValorisationView,
 )
 
@@ -17,4 +18,5 @@ router.register("alertes", AlerteViewSet, basename="alerte")
 
 urlpatterns = router.urls + [
     path("valorisation/", ValorisationView.as_view(), name="valorisation"),
+    path("valorisation/export/", ValorisationExportView.as_view(), name="valorisation-export"),
 ]

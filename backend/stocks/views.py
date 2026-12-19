@@ -3,6 +3,9 @@ from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.http import HttpResponse
+
+from .export_excel import generer_classeur
 
 from .valorisation import calculer_valorisation
 
@@ -93,4 +96,18 @@ class ValorisationView(APIView):
             categorie_id=request.query_params.get("categorie"),
         )
         return Response(data)
+
+class ValorisationExportView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        entrepot_id = request.query_params.get("entrepot") or None
+        categorie_id = request.query_params.get("categorie") or None
+        contenu = generer_classeur(entrepot_id=entrepot_id, categorie_id=categorie_id)
+        reponse = HttpResponse(
+            contenu,
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        reponse["Content-Disposition"] = 'attachment; filename="valorisation_stock.xlsx"'
+        return reponse
 # Create your views here.
