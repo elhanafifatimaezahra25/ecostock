@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status, viewsets
@@ -8,6 +9,7 @@ from stocks.models import Alerte, MouvementStock
 from stocks.services import enregistrer_mouvement
 from users.permissions import IsGestionnaireOrAdmin
 from .models import BonCommande, LigneCommande
+from .pdf import generer_bon_livraison, numero_livraison
 from .serializers import BonCommandeSerializer
 
 Statut = BonCommande.Statut
@@ -108,3 +110,13 @@ class BonCommandeViewSet(viewsets.ModelViewSet):
             LigneCommande.objects.create(bon=bon, produit=produit, quantite=quantite,
                                          prix_unitaire=produit.prix_unitaire)
         return Response(self.get_serializer(bon).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["get"], url_path="bon-livraison")
+    def bon_livraison(self, request, pk=None):
+        """Télécharge le bon de livraison PDF d'une commande reçue (ECO-23)."""
+        bon = self.get_object()
+        if bon.statut != Statut.RECUE:
+            return erreur("Le bon de livraison n'existe que pour une commande reçue.")
+        reponse = HttpResponse(generer_bon_livraison(bon), content_type="application/pdf")
+        reponse["Content-Disposition"] = f'attachment; filename="bon-livraison-{numero_livraison(bon)}.pdf"'
+        return reponse

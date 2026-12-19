@@ -83,6 +83,20 @@ async function supprimer(bon) {
   charger();
 }
 
+async function telechargerBonLivraison(bon) {
+  try {
+    const r = await api.get(`/commandes/${bon.id}/bon-livraison/`, { responseType: "blob" });
+    const url = URL.createObjectURL(r.data);
+    const lien = document.createElement("a");
+    lien.href = url;
+    lien.download = `bon-livraison-${bon.numero.replace("BC-", "BL-")}.pdf`;
+    lien.click();
+    URL.revokeObjectURL(url);
+  } catch {
+    alert("Impossible de générer le bon de livraison.");
+  }
+}
+
 async function receptionner(bon) {
   if (!confirm(`Confirmer la réception de ${bon.numero} ? Le stock de ${bon.entrepot_nom} sera augmenté.`)) return;
   action(bon, "receptionner");
@@ -168,6 +182,7 @@ async function receptionner(bon) {
             <td v-if="peutModifier" @click.stop>
               <button v-if="b.statut === 'BROUILLON'" @click="action(b, 'envoyer')">Envoyer</button>
               <button v-if="b.statut === 'ENVOYEE'" class="principal" @click="receptionner(b)">Réceptionner</button>
+              <button v-if="b.statut === 'RECUE'" @click="telechargerBonLivraison(b)">📄 Bon de livraison</button>
               <button v-if="['BROUILLON', 'ENVOYEE'].includes(b.statut)" @click="action(b, 'annuler')">Annuler</button>
               <button v-if="b.statut === 'BROUILLON'" @click="supprimer(b)">🗑️</button>
             </td>
