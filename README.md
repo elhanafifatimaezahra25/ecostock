@@ -78,7 +78,7 @@ Pour la démo, **P-001 est à 12 unités à Meknès pour un seuil de 10** : une 
 | Stocks | Entrées, sorties, transferts entre entrepôts, inventaire, historique | `/stocks` |
 | Alertes | Alerte automatique sous le seuil, résolue quand le stock remonte | `/stocks`, `/commandes` |
 | Commandes | Bons de commande (manuels ou depuis une alerte), envoi, réception, bon de livraison PDF | `/commandes` |
-| Reporting | Valorisation du stock par entrepôt et par catégorie, export Excel (.xlsx) | `/valorisation` |
+| Reporting |  Valorisation du stock par entrepôt et par catégorie, export Excel (.xlsx), prévisions de consommation (moyenne mobile)| `/valorisation`, `/previsions` |
 
 ## Rôles et droits
 
@@ -101,7 +101,7 @@ Toutes les routes demandent un token JWT (`Authorization: Bearer <access>`), sau
 | Catalogue | `/api/categories/`, `/api/produits/`, `POST /api/produits/import-csv/` |
 | Stocks | `/api/mouvements/`, `/api/stocks/`, `/api/transferts/`, `/api/alertes/` |
 | Commandes | `/api/commandes/`, `…/{id}/envoyer/`, `…/{id}/receptionner/`, `…/{id}/annuler/`, `…/{id}/bon-livraison/`, `POST /api/commandes/depuis-alerte/` |
-| Reporting | `GET /api/valorisation/`, `GET /api/valorisation/export/` (fichier .xlsx) |
+| Reporting | `GET /api/valorisation/`, `GET /api/valorisation/export/` (fichier .xlsx), `GET /api/previsions/` |
 
 Détail des corps de requête, des filtres et des règles métier : **[docs/API.md](docs/API.md)**.
 
