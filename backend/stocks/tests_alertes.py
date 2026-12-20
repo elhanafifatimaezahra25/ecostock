@@ -10,6 +10,8 @@ from .alertes import verifier_seuil, verifier_tous_les_stocks
 from .models import Alerte, MouvementStock, Stock
 from .services import effectuer_transfert, enregistrer_mouvement
 
+from django.db import IntegrityError
+
 ENTREE = MouvementStock.ENTREE
 SORTIE = MouvementStock.SORTIE
 
@@ -119,3 +121,15 @@ class AlerteSeuilTests(TestCase):
                     type_mouvement=ENTREE, quantite=5,
                 )
         self.assertEqual(Stock.objects.get(produit=self.produit, entrepot=self.e1).quantite, 5)
+
+class AlerteConcurrenceTests(TestCase):
+    def test_integrity_error_a_la_creation_retourne_none(self):
+        categorie = Categorie.objects.create(nom="Test")
+        produit = Produit.objects.create(
+            reference="P-001", nom="Produit test", categorie=categorie,
+            prix_unitaire="10.00", seuil_minimum=10,
+        )
+        entrepot = Entrepot.objects.create(code="E1", nom="Entrepot 1")
+        with patch.object(Alerte.objects, "create", side_effect=IntegrityError):
+            resultat = verifier_seuil(produit, entrepot)
+        self.assertIsNone(resultat)
