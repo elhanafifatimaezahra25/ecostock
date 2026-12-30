@@ -275,3 +275,34 @@ Page `/previsions` : tableau des prévisions, filtre par entrepôt, réglage de 
 ```bash
 docker compose run --rm backend python manage.py test stocks.tests_prevision
 ```
+## Rotation des stocks
+
+`GET /api/rotation/` (utilisateur connecté)
+
+| Paramètre | Description |
+|---|---|
+| `date_debut` | AAAA-MM-JJ, par défaut 29 jours avant `date_fin` |
+| `date_fin` | AAAA-MM-JJ, par défaut aujourd'hui |
+| `entrepot` | identifiant de l'entrepôt |
+| `categorie` | identifiant de la catégorie |
+
+- Rotation = sorties (hors transferts) ÷ stock moyen.
+- Stock moyen = (stock début + stock fin) ÷ 2. Cette moyenne sur deux points surestime la rotation quand le stock est très bas.
+- Couverture (jours) = stock fin ÷ sorties moyennes par jour.
+- Erreur 400 : date ou filtre invalide, `date_debut` après `date_fin`, `date_fin` dans le futur.
+
+### Réponse
+
+Une ligne par produit et entrepôt : `produit`, `reference`, `produit_nom`, `entrepot`, `entrepot_code`, `stock_debut`, `stock_fin`, `sorties`, `rotation`, `couverture_jours`.
+
+`rotation` vaut `null` si le stock moyen est nul, `couverture_jours` vaut `null` sans sortie sur la période.
+
+### Interface
+
+Page `/rotation` : tableau, filtres par dates, entrepôt et catégorie.
+
+### Tests
+
+```bash
+docker compose run --rm backend python manage.py test stocks.tests_rotation
+```
