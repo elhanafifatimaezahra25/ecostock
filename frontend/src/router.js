@@ -9,6 +9,7 @@ import StocksView from "./views/StocksView.vue";
 import CommandesView from "./views/CommandesView.vue";
 import ValorisationView from "./views/ValorisationView.vue";
 import PrevisionView from "./views/PrevisionView.vue";
+import RotationView from "./views/RotationView.vue";
 
 const routes = [
   { path: "/login", component: LoginView, meta: { public: true } },
@@ -20,6 +21,7 @@ const routes = [
   { path: "/commandes", component: CommandesView },
   { path: "/valorisation", component: ValorisationView },
   { path: "/previsions", name: "previsions", component: PrevisionView },
+  { path: "/rotation", component: RotationView },
 ];
 
 const router = createRouter({ history: createWebHistory(), routes });
