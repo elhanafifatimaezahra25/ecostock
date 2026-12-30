@@ -9,6 +9,7 @@ from .views import (
     ValorisationExportView,
     ValorisationView,
     PrevisionView,
+    RotationView,
 )
 
 router = DefaultRouter()
@@ -21,4 +22,5 @@ urlpatterns = router.urls + [
     path("valorisation/", ValorisationView.as_view(), name="valorisation"),
     path("valorisation/export/", ValorisationExportView.as_view(), name="valorisation-export"),
     path("previsions/", PrevisionView.as_view(), name="previsions"),
+    path("rotation/", RotationView.as_view(), name="rotation"),
 ]

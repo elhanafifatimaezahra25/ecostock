@@ -13,6 +13,12 @@ from catalogue.views import LectureTousEcritureAdminGestionnaire
 
 from .prevision import calculer_previsions
 
+from datetime import date, timedelta
+
+from django.utils import timezone
+
+from .rotation import calculer_rotation
+
 from .models import Alerte, MouvementStock, Stock, Transfert
 from .serializers import (
     AlerteSerializer,
@@ -132,3 +138,26 @@ class PrevisionView(APIView):
             )
         entrepot_id = request.query_params.get("entrepot") or None
         return Response(calculer_previsions(entrepot_id, fenetre, horizon))
+
+class RotationView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        params = request.query_params
+        aujourdhui = timezone.localdate()
+        try:
+            fin = date.fromisoformat(params.get("date_fin") or aujourdhui.isoformat())
+            debut = date.fromisoformat(
+                params.get("date_debut") or (fin - timedelta(days=29)).isoformat()
+            )
+            entrepot = int(params["entrepot"]) if params.get("entrepot") else None
+            categorie = int(params["categorie"]) if params.get("categorie") else None
+        except ValueError:
+            return Response({"detail": "Paramètre invalide."}, status=400)
+
+        if debut > fin:
+            return Response({"detail": "date_debut est après date_fin."}, status=400)
+        if fin > aujourdhui:
+            return Response({"detail": "date_fin est dans le futur."}, status=400)
+
+        return Response(calculer_rotation(debut, fin, entrepot, categorie))
